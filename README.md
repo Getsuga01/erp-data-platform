@@ -6,6 +6,18 @@
 
 ![Dashboard](screens/01-dashboard.png)
 
+## Veja em 2 minutos
+
+Não é preciso clonar para avaliar:
+
+| # | O que olhar | Onde |
+|---|---|---|
+| 1 | KPIs, receita/margem 12 m, aging e DSO | [`screens/01-dashboard.png`](screens/01-dashboard.png) |
+| 2 | ETL incremental com watermark, log por etapa e gate de qualidade | aba **Pipelines** · [`src/lib/etl.ts`](src/lib/etl.ts) |
+| 3 | Star schema e console SQL com guard-rails | aba **Warehouse** · [`src/lib/dw/`](src/lib/dw) |
+| 4 | Decisões, trade-offs e o que eu faria diferente | [`docs/case-tecnico.md`](docs/case-tecnico.md) |
+| 5 | Rodar local | [Quickstart](#quickstart) — 4 comandos, sem Docker |
+
 ## Mapa de competências
 
 | Competência | Onde ver no projeto |
@@ -56,14 +68,18 @@ Detalhes e justificativas: [docs/arquitetura.md](docs/arquitetura.md).
 
 ## Quickstart
 
+Requisito: **Node.js 20+** (testado com Node 22). Nenhum serviço externo — o banco é SQLite local, criado no passo 3.
+
 ```bash
-bun install
-cp .env.example .env
-bun run db:push     # cria o schema (SQLite)
-bun run dev         # app em http://localhost:3000
+npm install
+cp .env.example .env      # Windows (PowerShell): Copy-Item .env.example .env
+npm run db:push           # cria o schema (SQLite)
+npm run dev               # app em http://localhost:3000
 ```
 
-Na primeira execução, gere os dados: **Recarregar dados** na sidebar (ou `curl -X POST localhost:3000/api/seed`). O ETL roda de verdade — cada carga fica registrada em `pipeline_run`/`pipeline_step`.
+Funciona igual com Bun (`bun install`, `bun run db:push`, `bun run dev`). Build de produção: `npm run build && npm start`.
+
+Na primeira execução, gere os dados: **Recarregar dados** na sidebar (ou `curl -X POST localhost:3000/api/seed` — ~20 s, sempre os mesmos números). O ETL roda de verdade — cada carga fica registrada em `pipeline_run`/`pipeline_step`.
 
 > O **copiloto** precisa de um provedor de LLM. Use **Ollama** ou **LM Studio** (locais, sem custo e sem chave) ou cole a chave de OpenAI/Anthropic/Gemini no card *Provedor de IA*. Sem provedor, a aba Copiloto avisa que falta configuração e o console SQL da aba Warehouse continua funcionando — o repositório não embute chave de terceiros.
 
@@ -96,9 +112,11 @@ Resolução em cascata (UI → env), chave armazenada só no servidor e nunca re
 
 | Arquivo | O que demonstra |
 |---|---|
-| [`rest_pedidos.prw`](protheus/rest_pedidos.prw) | WSRESTFUL SC5/SC6 paginado com watermark — a fonte real do pipeline |
+| [`rest_pedidos.prw`](protheus/rest_pedidos.prw) | WSRESTFUL SC5/SC6 paginado com watermark — o contrato que o pipeline consome |
 | [`consome_etl.prw`](protheus/consome_etl.prw) | Notificação de baixa SE1 + fila de reprocesso (outbox, at-least-once) |
 | [`integracao_dw.tlpp`](protheus/integracao_dw.tlpp) | POO em TL++: interface, injeção de dependência, DAO, retry/backoff |
+
+> **Escopo da demo:** a plataforma roda com a base local (SQLite) — o ETL não abre conexão com um appserver Protheus. O adaptador HTTP que consome este `WSRESTFUL` (bearer + `?since`) é o próximo passo; o contrato, o DTO e a paginação já são exatamente os mesmos. Detalhes no [case técnico](docs/case-tecnico.md).
 
 ## LGPD na prática
 
@@ -110,7 +128,7 @@ Docs: [docs/lgpd.md](docs/lgpd.md).
 
 ## Stack
 
-Next.js (App Router) · TypeScript · Tailwind + shadcn/ui · Prisma (SQLite na demo / DDL PostgreSQL de produção em `sql/`) · recharts · LLM plugável (adapters fetch puros: OpenAI-compatible — cobre DeepSeek/Groq/OpenRouter/Ollama/LM Studio —, Anthropic e Gemini) · Bun runtime
+Next.js (App Router) · TypeScript · Tailwind + shadcn/ui · Prisma (SQLite na demo / DDL PostgreSQL de produção em `sql/`) · recharts · LLM plugável (adapters fetch puros: OpenAI-compatible — cobre DeepSeek/Groq/OpenRouter/Ollama/LM Studio —, Anthropic e Gemini) · Node.js 20+
 
 ## Estrutura
 
@@ -133,7 +151,7 @@ src/
 mini-services/mcp-erp/        # MCP server (JSON-RPC 2.0, :3030)
 protheus/                     # ADVPL/TLPP
 sql/                          # DDL PostgreSQL (particionado)
-docs/                         # arquitetura, performance, mcp, lgpd
+docs/                         # arquitetura, case técnico, performance, mcp, lgpd
 ```
 
 ## Notas

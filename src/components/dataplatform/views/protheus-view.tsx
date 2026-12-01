@@ -272,7 +272,7 @@ export default function ProtheusView() {
               <code className="shrink-0 rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[12px] font-bold text-zinc-200">
                 {m.erp}
               </code>
-              <ArrowRight className="mt-1 size-3.5 shrink-0 text-zinc-600" aria-hidden />
+              <ArrowRight className="mt-1 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
               <div className="min-w-0">
                 <p className="truncate font-mono text-[12px] font-medium text-emerald-500 dark:text-emerald-400">
                   {m.destino}

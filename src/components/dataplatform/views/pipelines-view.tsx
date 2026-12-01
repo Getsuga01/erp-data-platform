@@ -63,8 +63,8 @@ function EtapaStatusIcon({ status }: { status: string }) {
 
 function EtapasLog({ etapas, run }: { etapas: RunEtapa[]; run: PipelineRun }) {
   return (
-    <div className="space-y-1.5 rounded-lg border border-zinc-800 bg-[#0b0b0e] p-3">
-      <p className="mb-1 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-zinc-600">
+    <div className="space-y-1.5 rounded-lg border border-zinc-800 bg-[var(--code-bg)] p-3">
+      <p className="mb-1 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
         <Terminal className="size-3" aria-hidden /> run {run.id.slice(-8)} · log de etapas
       </p>
       {etapas.map((etapa) => {
@@ -86,9 +86,9 @@ function EtapasLog({ etapas, run }: { etapas: RunEtapa[]; run: PipelineRun }) {
               >
                 {etapa.status}
               </span>
-              <span className="text-zinc-600"> · {msFmt(etapa.duracaoMs)}</span>
+              <span className="text-muted-foreground"> · {msFmt(etapa.duracaoMs)}</span>
               {etapa.contagem != null ? (
-                <span className="text-zinc-600"> · {int(etapa.contagem)} linhas</span>
+                <span className="text-muted-foreground"> · {int(etapa.contagem)} linhas</span>
               ) : null}
               <p className="whitespace-pre-wrap text-zinc-400">{etapa.mensagem}</p>
             </div>
@@ -152,7 +152,7 @@ function ScoreBadge({ score, compacto = false }: { score: number; compacto?: boo
       )}
     >
       {score}
-      <span className="text-xs font-normal text-zinc-600">/100</span>
+      <span className="text-xs font-normal text-muted-foreground">/100</span>
     </span>
   );
 }
@@ -182,7 +182,7 @@ function QualityPanel({
             <Skeleton className="h-8 w-20" />
           )}
           {quality?.pipelines.some((p) => p.executadoEm) ? (
-            <span className="text-[11px] text-zinc-600">
+            <span className="text-[11px] text-muted-foreground">
               regras avaliadas ·{" "}
               {dateTimeBR(
                 quality.pipelines.find((p) => p.executadoEm)?.executadoEm ?? null
@@ -196,7 +196,7 @@ function QualityPanel({
           className="h-8 gap-2 border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100"
           onClick={onRevalidar}
           disabled={revalidando}
-          aria-label="Revalidar qualidade de todos os pipelines"
+          aria-label="Revalidar agora — qualidade de todos os pipelines"
         >
           {revalidando ? (
             <Loader2 className="size-3.5 animate-spin" aria-hidden />
@@ -227,7 +227,7 @@ function QualityPanel({
                 {p.total > 0 ? (
                   <ScoreBadge score={p.score} compacto />
                 ) : (
-                  <span className="text-[11px] text-zinc-600">sem checagens</span>
+                  <span className="text-[11px] text-muted-foreground">sem checagens</span>
                 )}
               </div>
               {p.total > 0 ? (
@@ -237,12 +237,12 @@ function QualityPanel({
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2 text-[11px] leading-relaxed text-zinc-600">
+                <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
                   Execute este pipeline (ou revalide) para gerar as checagens.
                 </p>
               )}
               {p.total > 0 ? (
-                <p className="mt-2.5 border-t border-zinc-800 pt-2 text-[10.5px] text-zinc-600">
+                <p className="mt-2.5 border-t border-zinc-800 pt-2 text-[10.5px] text-muted-foreground">
                   {p.aprovadas}/{p.total} regras aprovadas ·{" "}
                   {p.falhasErro > 0 ? (
                     <span className="text-rose-500">{p.falhasErro} erro(s)</span>
@@ -274,7 +274,7 @@ function PipelineCard({
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-mono text-sm font-semibold text-zinc-100">{pipeline.nome}</h3>
+            <h2 className="font-mono text-sm font-semibold text-zinc-100">{pipeline.nome}</h2>
             <EstrategiaBadge estrategia={pipeline.estrategia} />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
@@ -323,10 +323,10 @@ function PipelineCard({
 
       <Button
         size="sm"
-        className="mt-3 h-9 w-full gap-2 bg-emerald-600 font-medium text-white hover:bg-emerald-500"
+        className="mt-3 h-9 w-full gap-2 bg-emerald-700 font-medium text-white hover:bg-emerald-800"
         disabled={running}
         onClick={() => onRun(pipeline.nome)}
-        aria-label={`Executar pipeline ${pipeline.nome} agora`}
+        aria-label={`Executar agora — pipeline ${pipeline.nome}`}
       >
         {running ? (
           <>
@@ -520,7 +520,7 @@ export default function PipelinesView({ version }: { version: number }) {
               render: (r) => (
                 <span className="inline-flex items-center gap-1 tabular-nums">
                   {int(r.linhasExtraidas)}
-                  <ArrowRight className="size-3 text-zinc-600" aria-hidden />
+                  <ArrowRight className="size-3 text-muted-foreground" aria-hidden />
                   <span className="font-medium text-zinc-200">{int(r.linhasCarregadas)}</span>
                 </span>
               ),

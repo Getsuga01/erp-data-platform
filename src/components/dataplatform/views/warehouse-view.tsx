@@ -166,7 +166,7 @@ export default function WarehouseView({ version }: { version: number }) {
                 <TabsTrigger
                   key={t.tabela}
                   value={t.tabela}
-                  className="px-3 font-mono text-[11.5px] data-[state=active]:bg-emerald-500/10 data-[state=active]:text-emerald-500 dark:data-[state=active]:text-emerald-400"
+                  className="px-3 font-mono text-[11.5px] data-[state=active]:bg-emerald-500/10 data-[state=active]:text-emerald-600 dark:data-[state=active]:text-emerald-400"
                 >
                   {t.tabela}
                 </TabsTrigger>
@@ -175,7 +175,7 @@ export default function WarehouseView({ version }: { version: number }) {
             {tabelasOrdenadas.map((t) => (
               <TabsContent key={t.tabela} value={t.tabela} className="mt-4">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <h3 className="font-mono text-sm font-semibold text-zinc-100">{t.tabela}</h3>
+                  <h2 className="font-mono text-sm font-semibold text-zinc-100">{t.tabela}</h2>
                   <TabelaBadge tipo={t.tipo} />
                   <Chip mono className="border-teal-500/30 bg-teal-500/5 text-[11px] text-teal-400">
                     origem: {t.origemErp}
@@ -248,7 +248,7 @@ export default function WarehouseView({ version }: { version: number }) {
           spellCheck={false}
           aria-label="Consulta SQL"
           rows={4}
-          className="mt-3 resize-y border-zinc-800 bg-[#0b0b0e] font-mono text-[12.5px] leading-relaxed text-zinc-200 placeholder:text-zinc-600 focus-visible:ring-emerald-500/40"
+          className="mt-3 resize-y border-zinc-800 bg-[var(--code-bg)] font-mono text-[12.5px] leading-relaxed text-zinc-200 placeholder:text-muted-foreground focus-visible:ring-emerald-500/40"
           placeholder="SELECT ..."
         />
         <div className="mt-3 flex items-center justify-between gap-2">
@@ -257,7 +257,7 @@ export default function WarehouseView({ version }: { version: number }) {
           </p>
           <Button
             size="sm"
-            className="h-9 gap-2 bg-emerald-600 font-medium text-white hover:bg-emerald-500"
+            className="h-9 gap-2 bg-emerald-700 font-medium text-white hover:bg-emerald-800"
             onClick={executar}
             disabled={executando || !sql.trim()}
             aria-label="Executar consulta SQL"

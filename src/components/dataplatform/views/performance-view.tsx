@@ -141,7 +141,7 @@ function ListaCheck({
       {itens.map((item) => (
         <li key={item} className="flex items-start gap-2.5">
           {tipo === "problema" ? (
-            <XCircle className="mt-0.5 size-4 shrink-0 text-rose-500" aria-hidden />
+            <XCircle className="mt-0.5 size-4 shrink-0 text-rose-400" aria-hidden />
           ) : (
             <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" aria-hidden />
           )}
@@ -173,7 +173,7 @@ export default function PerformanceView() {
             <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               Antes
             </p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums text-rose-500">42,3 s</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-rose-400">42,3 s</p>
             <p className="mt-0.5 text-[11px] text-muted-foreground">
               Seq Scan + sort externo em 28 partições
             </p>
@@ -208,7 +208,7 @@ export default function PerformanceView() {
           <TabsList className="h-9 bg-zinc-900/70 p-1">
             <TabsTrigger
               value="antes"
-              className="data-[state=active]:bg-rose-500/10 data-[state=active]:text-rose-500 px-4"
+              className="data-[state=active]:bg-rose-500/10 data-[state=active]:text-rose-400 px-4"
             >
               Antes
             </TabsTrigger>
@@ -224,7 +224,7 @@ export default function PerformanceView() {
             <div className="flex items-center gap-2">
               <Badge
                 variant="outline"
-                className="border-rose-500/30 bg-rose-500/10 tabular-nums text-rose-500"
+                className="border-rose-500/30 bg-rose-500/10 tabular-nums text-rose-400"
               >
                 Execution Time: 42.317 ms
               </Badge>
@@ -235,7 +235,7 @@ export default function PerformanceView() {
             <CodeBlock code={SQL_ANTES} lang="sql" title="consulta_antes.sql" maxHeight="max-h-none" />
             <CodeBlock code={EXPLAIN_ANTES} lang="code" title="EXPLAIN (antes)" maxHeight="max-h-none" />
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-rose-500">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-rose-400">
                 O que trava a consulta
               </p>
               <ListaCheck itens={PROBLEMAS} tipo="problema" />
@@ -278,7 +278,7 @@ export default function PerformanceView() {
                 <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-500 dark:text-emerald-400">
                   <t.icon className="size-3.5" aria-hidden />
                 </span>
-                <h3 className="text-[13px] font-medium text-zinc-200">{t.titulo}</h3>
+                <h2 className="text-[13px] font-medium text-zinc-200">{t.titulo}</h2>
               </div>
               <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">
                 {t.descricao}

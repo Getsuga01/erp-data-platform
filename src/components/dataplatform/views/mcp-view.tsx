@@ -257,11 +257,11 @@ export default function McpView() {
               spellCheck={false}
               rows={2}
               aria-label="SQL para a tool warehouse_query"
-              className="resize-y border-zinc-800 bg-[#0b0b0e] font-mono text-[12.5px] text-zinc-200 focus-visible:ring-emerald-500/40"
+              className="resize-y border-zinc-800 bg-[var(--code-bg)] font-mono text-[12.5px] text-zinc-200 focus-visible:ring-emerald-500/40"
             />
             <Button
               size="sm"
-              className="mt-2.5 h-8 gap-2 bg-emerald-600 text-xs font-medium text-white hover:bg-emerald-500"
+              className="mt-2.5 h-8 gap-2 bg-emerald-700 text-xs font-medium text-white hover:bg-emerald-800"
               onClick={chamar}
               disabled={calling || !sql.trim()}
               aria-label="Chamar tool warehouse_query"

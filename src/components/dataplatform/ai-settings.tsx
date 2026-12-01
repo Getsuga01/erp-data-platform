@@ -218,7 +218,7 @@ export default function AiSettingsCard() {
           className="h-7 gap-1.5 px-2 text-[11px] text-zinc-400 hover:text-zinc-200"
           onClick={abrir}
           aria-expanded={open}
-          aria-label="Configurar provedor de IA"
+          aria-label={open ? "Fechar configuração de IA" : "Trocar IA (configurar provedor)"}
         >
           <PlugZap className="size-3.5" aria-hidden />
           {open ? "Fechar" : "Trocar IA"}
@@ -317,7 +317,7 @@ export default function AiSettingsCard() {
           <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
-              className="h-8 gap-1.5 bg-emerald-600 text-white hover:bg-emerald-500"
+              className="h-8 gap-1.5 bg-emerald-700 text-white hover:bg-emerald-800"
               onClick={() => void salvar()}
               disabled={saving || testing}
             >
@@ -356,7 +356,7 @@ export default function AiSettingsCard() {
                 Restaurar IA incluída
               </Button>
             ) : null}
-            <p className="ml-auto flex items-center gap-1 text-[10px] text-zinc-600">
+            <p className="ml-auto flex items-center gap-1 text-[10px] text-muted-foreground">
               <XCircle className="size-3" aria-hidden />
               a chave fica só no servidor — o navegador nunca a recebe
             </p>

@@ -72,7 +72,7 @@ function UserBubble({ text }: { text: string }) {
   return (
     <div className="flex justify-end">
       <div className="flex max-w-[85%] items-start gap-2.5">
-        <div className="rounded-xl rounded-tr-sm border border-emerald-800/60 bg-emerald-900/40 px-3.5 py-2.5 text-sm text-emerald-50">
+        <div className="rounded-xl rounded-tr-sm border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-foreground">
           {text}
         </div>
         <span
@@ -135,7 +135,7 @@ function AssistantBubble({ msg }: { msg: ChatMessage }) {
                 {msg.text}
               </p>
               {msg.ia ? (
-                <p className="font-mono text-[10px] text-zinc-600">via {msg.ia}</p>
+                <p className="font-mono text-[10px] text-muted-foreground">via {msg.ia}</p>
               ) : null}
             </div>
           ) : null}
@@ -333,7 +333,7 @@ export default function CopilotView() {
           />
           <Button
             size="sm"
-            className="h-9 w-9 shrink-0 bg-emerald-600 p-0 text-white hover:bg-emerald-500"
+            className="h-9 w-9 shrink-0 bg-emerald-700 p-0 text-white hover:bg-emerald-800"
             onClick={() => enviar()}
             disabled={loading || !pergunta.trim()}
             aria-label="Enviar pergunta"

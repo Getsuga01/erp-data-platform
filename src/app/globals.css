@@ -43,42 +43,96 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/* Tema claro (padrão). Página levemente acinzentada + cartões brancos: no claro a
+   borda é o que separa o cartão do fundo, então o par precisa de contraste real. */
 :root {
+  color-scheme: light;
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: #059669;
+  --background: #fafafa;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #047857;
   --primary-foreground: #ffffff;
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: #e11d48;
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: #059669;
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --secondary: #f4f4f5;
+  --secondary-foreground: #27272a;
+  --muted: #f4f4f5;
+  --muted-foreground: #52525b;
+  --accent: #f4f4f5;
+  --accent-foreground: #27272a;
+  --destructive: #be123c;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #047857;
+  --chart-1: #047857;
+  --chart-2: #0f766e;
+  --chart-3: #b45309;
+  --chart-4: #be123c;
+  --chart-5: #71717a;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #18181b;
+  --sidebar-primary: #047857;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f4f4f5;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-border: #e4e4e7;
+  --sidebar-ring: #047857;
+  /* Superfícies de código/terminal (console SQL, logs, payloads MCP). */
+  --code-bg: #f6f6f7;
+
+  /* Gráficos — o recharts recebe var(); o navegador resolve var() em atributos SVG. */
+  --chart-emerald: #059669;
+  --chart-teal: #0d9488;
+  --chart-amber: #b45309;
+  --chart-amber-dark: #92400e;
+  --chart-rose: #be123c;
+  --chart-axis: #52525b;
+  --chart-axis-muted: #71717a;
+  --chart-grid: #e4e4e7;
+  --chart-cursor: rgba(113, 113, 122, 0.28);
+
+  /* A UI usa a escala zinc como escala semântica de texto/superfície/borda.
+     No escuro ela é literal; no claro é invertida, senão text-zinc-100 vira
+     branco sobre branco. Componentes novos devem preferir os tokens acima
+     (text-foreground, text-muted-foreground, border-border, bg-card). */
+  --color-zinc-50: #fafafa;
+  --color-zinc-100: #18181b;
+  --color-zinc-200: #27272a;
+  --color-zinc-300: #3f3f46;
+  --color-zinc-400: #52525b;
+  --color-zinc-500: #5b626e;
+  --color-zinc-600: #5f6672;
+  --color-zinc-700: #a1a1aa;
+  --color-zinc-800: #d4d4d8;
+  --color-zinc-900: #f4f4f5;
+  --color-zinc-950: #ffffff;
+
+  /* Acentos: no claro usam o tom escuro da própria escala para passar AA em
+     texto pequeno (emerald-400 sobre branco dá 1,9:1; emerald-700 dá 5,9:1). */
+  --color-emerald-300: #065f46;
+  --color-emerald-400: #047857;
+  --color-emerald-500: #047857;
+  --color-emerald-600: #065f46;
+  --color-emerald-700: #065f46;
+  --color-emerald-800: #064e3b;
+  --color-teal-300: #134e4a;
+  --color-teal-400: #115e59;
+  --color-teal-500: #0f766e;
+  --color-teal-600: #115e59;
+  --color-amber-300: #92400e;
+  --color-amber-400: #b45309;
+  --color-amber-500: #b45309;
+  --color-amber-600: #92400e;
+  --color-rose-300: #9f1239;
+  --color-rose-400: #be123c;
+  --color-rose-500: #be123c;
+  --color-rose-600: #9f1239;
 }
 
 .dark {
+  color-scheme: dark;
   --background: #09090b;
   --foreground: #fafafa;
   --card: #18181b;
@@ -110,6 +164,50 @@
   --sidebar-accent-foreground: #fafafa;
   --sidebar-border: #27272a;
   --sidebar-ring: #10b981;
+  --code-bg: #0b0b0e;
+
+  /* Escala zinc literal (padrão do Tailwind) — restaura o que o :root inverteu. */
+  --color-zinc-50: #fafafa;
+  --color-zinc-100: #f4f4f5;
+  --color-zinc-200: #e4e4e7;
+  --color-zinc-300: #d4d4d8;
+  --color-zinc-400: #a1a1aa;
+  --color-zinc-500: #8b8b95;
+  --color-zinc-600: #52525b;
+  --color-zinc-700: #3f3f46;
+  --color-zinc-800: #27272a;
+  --color-zinc-900: #18181b;
+  --color-zinc-950: #09090b;
+
+  /* Acentos originais do tema escuro (o :root os escureceu para o claro). */
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-700: #047857;
+  --color-emerald-800: #065f46;
+  --color-teal-300: #5eead4;
+  --color-teal-400: #2dd4bf;
+  --color-teal-500: #14b8a6;
+  --color-teal-600: #0d9488;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+  --color-rose-300: #fda4af;
+  --color-rose-400: #fb7185;
+  --color-rose-500: #f43f5e;
+  --color-rose-600: #e11d48;
+
+  --chart-emerald: #10b981;
+  --chart-teal: #2dd4bf;
+  --chart-amber: #f59e0b;
+  --chart-amber-dark: #d97706;
+  --chart-rose: #f43f5e;
+  --chart-axis: #a1a1aa;
+  --chart-axis-muted: #71717a;
+  --chart-grid: #27272a;
+  --chart-cursor: rgba(63, 63, 70, 0.5);
 }
 
 @layer base {
@@ -125,7 +223,7 @@
   /* Scrollbar sutil estilo plataforma de dados */
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: #3f3f46 transparent;
+    scrollbar-color: var(--color-zinc-700) transparent;
   }
   .scrollbar-thin::-webkit-scrollbar {
     height: 8px;
@@ -135,11 +233,11 @@
     background: transparent;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: #3f3f46;
+    background: var(--color-zinc-700);
     border-radius: 999px;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background: #52525b;
+    background: var(--color-zinc-500);
   }
   .no-scrollbar {
     scrollbar-width: none;
@@ -154,5 +252,18 @@
   }
   .thinking-dot {
     animation: pulse-dot 1.2s ease-in-out infinite;
+  }
+}
+
+/* Respeita a preferência do sistema: quem pede menos movimento não recebe
+   animação infinita (spinner, pulso de status, thinking dots). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -45,16 +45,18 @@ import {
 // Paleta dos gráficos (recharts)
 // ---------------------------------------------------------------------------
 
+// Cores dos gráficos vêm dos tokens de globals.css: o recharts emite var() como
+// atributo SVG e o navegador resolve, então os gráficos acompanham o tema.
 export const CHART_COLORS = {
-  emerald: "#10b981",
-  teal: "#2dd4bf",
-  amber: "#f59e0b",
-  amberDark: "#d97706",
-  rose: "#f43f5e",
-  zinc400: "#a1a1aa",
-  zinc500: "#71717a",
-  grid: "#27272a",
-  cursor: "rgba(63, 63, 70, 0.5)",
+  emerald: "var(--chart-emerald)",
+  teal: "var(--chart-teal)",
+  amber: "var(--chart-amber)",
+  amberDark: "var(--chart-amber-dark)",
+  rose: "var(--chart-rose)",
+  zinc400: "var(--chart-axis)",
+  zinc500: "var(--chart-axis-muted)",
+  grid: "var(--chart-grid)",
+  cursor: "var(--chart-cursor)",
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -420,7 +422,7 @@ export function CodeBlock({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-lg border border-zinc-800 bg-[#0b0b0e]",
+        "overflow-hidden rounded-lg border border-zinc-800 bg-[var(--code-bg)]",
         className
       )}
     >
@@ -462,6 +464,8 @@ export function CodeBlock({
 export interface DataColumn<T> {
   key: string;
   label: React.ReactNode;
+  /** Nome acessível quando a coluna não tem rótulo visível (ex.: coluna de ações). */
+  srLabel?: string;
   align?: "left" | "right" | "center";
   mono?: boolean;
   className?: string;
@@ -513,7 +517,7 @@ export function DataTable<T extends object>({
                   c.className
                 )}
               >
-                {c.label}
+                {c.label || <span className="sr-only">{c.srLabel ?? "Ações"}</span>}
               </TableHead>
             ))}
           </TableRow>
@@ -566,7 +570,7 @@ function isCurrencyColumn(col: string): boolean {
 }
 
 export function formatSqlCell(col: string, value: unknown): React.ReactNode {
-  if (value == null) return <span className="text-zinc-600">—</span>;
+  if (value == null) return <span className="text-muted-foreground">—</span>;
   if (typeof value === "number") {
     if (isCurrencyColumn(col)) return brl(value);
     if (Number.isInteger(value)) return int(value);
@@ -693,7 +697,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10 text-center">
-      <Icon className="size-6 text-zinc-600" aria-hidden />
+      <Icon className="size-6 text-muted-foreground" aria-hidden />
       <p className="text-sm font-medium text-muted-foreground">{title}</p>
       {description ? (
         <p className="max-w-sm text-xs text-muted-foreground/70">{description}</p>

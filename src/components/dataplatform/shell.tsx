@@ -233,7 +233,7 @@ function RecarregarDados({ onDone }: { onDone: () => void }) {
             Cancelar
           </AlertDialogCancel>
           <AlertDialogAction
-            className="bg-emerald-600 text-white hover:bg-emerald-500"
+            className="bg-emerald-700 text-white hover:bg-emerald-800"
             onClick={() => void recarregar()}
           >
             Recriar dados
@@ -318,7 +318,7 @@ export default function DataPlatformShell() {
             <RecarregarDados onDone={bumpVersion} />
           </div>
           <div className="flex items-center justify-between px-1">
-            <span className="text-[10.5px] text-zinc-600">tema escuro / claro</span>
+            <span className="text-[10.5px] text-muted-foreground">tema escuro / claro</span>
             <ThemeToggle />
           </div>
         </div>
@@ -347,7 +347,7 @@ export default function DataPlatformShell() {
         </main>
 
         <footer className="mt-auto border-t border-zinc-800 px-4 py-3 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:px-8 lg:pb-3">
-          <p className="mx-auto max-w-7xl text-[11px] leading-relaxed text-zinc-600">
+          <p className="mx-auto max-w-7xl text-[11px] leading-relaxed text-muted-foreground">
             ERP Data Platform — plataforma de demonstração com dados fictícios · integração ERP →
             data warehouse → BI + IA · Next.js · Prisma · recharts
           </p>
@@ -382,7 +382,7 @@ export default function DataPlatformShell() {
         <button
           type="button"
           onClick={() => setMaisAberto(true)}
-          aria-label="Ver todas as views"
+          aria-label="Mais views"
           aria-expanded={maisAberto}
           className={cn(
             "flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-2 transition-colors",

@@ -297,7 +297,7 @@ export default function LgpdView({ version }: { version: number }) {
             className="h-9 gap-2 border-teal-500/40 text-teal-400 hover:bg-teal-500/10 hover:text-teal-300"
             onClick={exportar}
             disabled={!docPreenchido || subjectLoading}
-            aria-label="Exportar dados do titular (direito de acesso)"
+            aria-label="Exportar dados (acesso) — direito do titular"
           >
             {subjectLoading ? (
               <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -314,7 +314,7 @@ export default function LgpdView({ version }: { version: number }) {
                 variant="outline"
                 className="h-9 gap-2 border-rose-500/40 text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
                 disabled={!docPreenchido || anonLoading}
-                aria-label="Anonimizar titular (direito ao esquecimento)"
+                aria-label="Anonimizar (esquecimento) — direito ao esquecimento"
               >
                 {anonLoading ? (
                   <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -582,10 +582,10 @@ export default function LgpdView({ version }: { version: number }) {
                     {ev.acao}
                   </Badge>
                   <span className="font-mono text-[11.5px] text-zinc-400">{ev.titular}</span>
-                  <span className="text-[11px] text-zinc-600">{dateTimeBR(ev.quando)}</span>
+                  <span className="text-[11px] text-muted-foreground">{dateTimeBR(ev.quando)}</span>
                 </div>
                 <p className="mt-1 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
-                  <ChevronRight className="mt-0.5 size-3 shrink-0 text-zinc-600" aria-hidden />
+                  <ChevronRight className="mt-0.5 size-3 shrink-0 text-muted-foreground" aria-hidden />
                   {ev.detalhe}
                 </p>
               </li>

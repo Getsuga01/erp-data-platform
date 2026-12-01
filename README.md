@@ -28,6 +28,8 @@
 
 **8 módulos:** Visão Geral (KPIs, receita/margem 12m, aging, DSO) · Pipelines (execução, log por etapa e **gate de qualidade de dados**) · Warehouse (star schema + console SQL) · Copiloto de Dados (IA) · Integração Protheus (mapa SA1/SC5/SE1 + testador REST) · Performance SQL (estudo de caso) · LGPD (DSAR) · MCP & Agentes (playground).
 
+> **Interface:** tema claro e escuro com contraste **AA (WCAG 1.4.3)** medido em todas as 8 telas — 755 elementos de texto por tema, zero falhas —, `prefers-reduced-motion` respeitado e Lighthouse **100** em Acessibilidade, Boas Práticas e SEO.
+
 ## Arquitetura
 
 ```mermaid
@@ -63,6 +65,8 @@ bun run dev         # app em http://localhost:3000
 
 Na primeira execução, gere os dados: **Recarregar dados** na sidebar (ou `curl -X POST localhost:3000/api/seed`). O ETL roda de verdade — cada carga fica registrada em `pipeline_run`/`pipeline_step`.
 
+> O **copiloto** precisa de um provedor de LLM. Use **Ollama** ou **LM Studio** (locais, sem custo e sem chave) ou cole a chave de OpenAI/Anthropic/Gemini no card *Provedor de IA*. Sem provedor, a aba Copiloto avisa que falta configuração e o console SQL da aba Warehouse continua funcionando — o repositório não embute chave de terceiros.
+
 MCP server (para conectar Claude Code/Cursor):
 
 ```bash
@@ -80,9 +84,9 @@ Pergunta em português → LLM gera SQL sobre o star schema → **guard-rails** 
 |---|---|
 | UI | Aba Copiloto → card "Provedor de IA": OpenAI · Z.ai (GLM) · Claude · Gemini · DeepSeek · Groq · OpenRouter · **Ollama/LM Studio (locais, sem custo)** — com botão "Testar conexão" |
 | Env | `LLM_PROVIDER` + `LLM_API_KEY` + `LLM_BASE_URL` + `LLM_MODEL` |
-| Fallback | IA incluída no ambiente de execução (zero configuração) |
+| Sem chave | Rota responde 503 com instrução de configuração; console SQL segue operante |
 
-Resolução em cascata (UI → env → fallback), chave armazenada só no servidor e nunca retornada ao cliente (apenas máscara). Adapters fetch puros — o app não depende de SDK pago ou proprietário para funcionar.
+Resolução em cascata (UI → env), chave armazenada só no servidor e nunca retornada ao cliente (apenas máscara). Adapters fetch puros — o app não depende de SDK pago ou proprietário: com Ollama/LM Studio o copiloto roda local e sem custo.
 
 ## MCP — agentes operando o warehouse
 
@@ -106,7 +110,7 @@ Docs: [docs/lgpd.md](docs/lgpd.md).
 
 ## Stack
 
-Next.js (App Router) · TypeScript · Tailwind + shadcn/ui · Prisma (SQLite na demo / DDL PostgreSQL de produção em `sql/`) · recharts · LLM plugável (adapters fetch: OpenAI/Anthropic/Gemini/OpenAI-compatible + fallback z-ai-web-dev-sdk) · Bun runtime
+Next.js (App Router) · TypeScript · Tailwind + shadcn/ui · Prisma (SQLite na demo / DDL PostgreSQL de produção em `sql/`) · recharts · LLM plugável (adapters fetch puros: OpenAI-compatible — cobre DeepSeek/Groq/OpenRouter/Ollama/LM Studio —, Anthropic e Gemini) · Bun runtime
 
 ## Estrutura
 

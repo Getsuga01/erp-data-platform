@@ -37,6 +37,8 @@ yarn-error.log*
 # local database
 db/*.db
 db/*.db-journal
+# SQLite gerado por `prisma db push` (path relativo é resolvido a partir de prisma/)
+prisma/db/
 
 # vercel
 .vercel

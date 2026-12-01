@@ -1,0 +1,380 @@
+// ERP Data Platform — modelo de dados
+//
+// Duas camadas:
+//  1) OLTP  (prefixo Erp*)  — simula a base operacional do ERP (estilo TOTVS Protheus:
+//             SA1=clientes, SB1=produtos, SC5/SC6=pedidos, SE1/SE2=títulos, filiais)
+//  2) DW    (Dim*/Fat*)     — data warehouse dimensional (star schema) alimentado
+//             pelo motor de ETL (src/lib/etl) com carga incremental por watermark.
+//
+//  Pipelines (Pipeline/PipelineRun/PipelineStep) registram cada execução com
+//  métricas (linhas extraídas/carregadas, duração) e log por etapa.
+//  LgpdEvento registra o exercício de direitos do titular (LGPD).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CAMADA 1 · OLTP — base operacional do ERP (fonte de extração)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ErpUnidade {
+  id        String @id @default(cuid())
+  codigo    String @unique // filial (ex.: 01)
+  nome      String
+  cidade    String
+  uf        String
+  vendedores ErpVendedor[]
+  pedidos   ErpPedido[]
+  titulos   ErpTitulo[]
+
+  @@map("erp_unidade")
+}
+
+model ErpVendedor {
+  id       String @id @default(cuid())
+  codigo   String @unique // A3_COD
+  nome     String
+  unidadeId String
+  unidade  ErpUnidade @relation(fields: [unidadeId], references: [id])
+  clientes ErpCliente[]
+
+  @@map("erp_vendedor")
+}
+
+model ErpCliente {
+  id           String   @id @default(cuid())
+  codigo       String   @unique // A1_COD + A1_LOJA
+  nome         String // A1_NOME — dado pessoal
+  documento    String   @unique // A1_CGC (CPF/CNPJ) — dado pessoal
+  segmento     String // A1_GRPSEG
+  cidade       String // A1_MUN
+  uf           String
+  ativo        Boolean  @default(true)
+  anonimizado  Boolean  @default(false) // LGPD: direito ao esquecimento aplicado
+  vendedorId   String
+  vendedor     ErpVendedor @relation(fields: [vendedorId], references: [id])
+  pedidos      ErpPedido[]
+  titulos      ErpTitulo[]
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@index([segmento])
+  @@index([atualizadoEm])
+  @@map("erp_cliente")
+}
+
+model ErpProduto {
+  id            String  @id @default(cuid())
+  codigo        String  @unique // B1_COD
+  descricao     String // B1_DESC
+  categoria     String // B1_GRUPO
+  unidadeMedida String // B1_UM
+  precoUnit     Float // DA1_PRCVEN
+  custoUnit     Float // B1_CUSTD
+  ativo         Boolean @default(true)
+  itens         ErpPedidoItem[]
+
+  @@index([categoria])
+  @@map("erp_produto")
+}
+
+model ErpPedido {
+  id               String   @id @default(cuid())
+  numero           String   @unique // C5_NUM
+  clienteId        String
+  cliente          ErpCliente @relation(fields: [clienteId], references: [id])
+  unidadeId        String
+  unidade          ErpUnidade @relation(fields: [unidadeId], references: [id])
+  status           String // C5_STATUS: aberto|faturado|cancelado
+  emissao          DateTime // C5_EMISSAO
+  entregaPrevista  DateTime?
+  condicaoPagamento String  // E4_DESCRI (ex.: 30 dias)
+  criadoEm         DateTime @default(now())
+  atualizadoEm     DateTime @updatedAt
+  itens            ErpPedidoItem[]
+  titulos          ErpTitulo[]
+
+  @@index([atualizadoEm])
+  @@index([emissao])
+  @@index([status])
+  @@map("erp_pedido")
+}
+
+model ErpPedidoItem {
+  id        String  @id @default(cuid())
+  pedidoId  String
+  pedido    ErpPedido @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  produtoId String
+  produto   ErpProduto @relation(fields: [produtoId], references: [id])
+  quantidade Float // C6_QTDVEN
+  precoUnit Float // C6_PRCVEN
+  desconto  Float  @default(0) // C6_DESCONT (%)
+  valorTotal Float // C6_VALOR
+
+  @@index([pedidoId])
+  @@index([produtoId])
+  @@map("erp_pedido_item")
+}
+
+model ErpTitulo {
+  id           String   @id @default(cuid())
+  tipo         String // E1_TIPO|E2_TIPO → "receber" (SE1) | "pagar" (SE2)
+  numero       String // E1_NUM + parcela
+  pedidoId     String? // origem (venda)
+  pedido       ErpPedido? @relation(fields: [pedidoId], references: [id])
+  clienteId    String?
+  cliente      ErpCliente? @relation(fields: [clienteId], references: [id])
+  unidadeId    String
+  unidade      ErpUnidade @relation(fields: [unidadeId], references: [id])
+  descricao    String // histórico (pagar: fornecedor/insumo)
+  emissao      DateTime // E1_EMISSAO
+  vencimento   DateTime // E1_VENCTO
+  valor        Float // E1_VALOR
+  valorPago    Float   @default(0)
+  baixa        DateTime? // E1_BAIXA
+  status       String // aberto|pago|atrasado (derivado)
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@unique([tipo, numero])
+  @@index([atualizadoEm])
+  @@index([vencimento, status])
+  @@map("erp_titulo")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CAMADA 2 · DATA WAREHOUSE — star schema (carga pelo motor de ETL)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model DimTempo {
+  id        String @id @default(cuid())
+  data      DateTime @unique
+  ano       Int
+  mes       Int // 1-12
+  dia       Int
+  mesAno    String // "2026-03"
+  trimestre Int // 1-4
+  nomeMes   String // "março"
+  vendas    FatVendas[]
+  financeiro FatFinanceiro[]
+
+  @@index([ano, mes])
+  @@map("dim_tempo")
+}
+
+model DimCliente {
+  id       String @id @default(cuid())
+  erpId    String @unique
+  codigo   String
+  nome     String
+  segmento String
+  cidade   String
+  uf       String
+  vendedor String
+  unidade  String
+  vendas   FatVendas[]
+  financeiro FatFinanceiro[]
+
+  @@index([segmento])
+  @@map("dim_cliente")
+}
+
+model DimProduto {
+  id       String @id @default(cuid())
+  erpId    String @unique
+  codigo   String
+  descricao String
+  categoria String
+  unidadeMedida String
+  precoUnit Float
+  custoUnit Float
+  vendas   FatVendas[]
+
+  @@index([categoria])
+  @@map("dim_produto")
+}
+
+model DimUnidade {
+  id     String @id @default(cuid())
+  erpId  String @unique
+  codigo String
+  nome   String
+  cidade String
+  uf     String
+  vendas FatVendas[]
+  financeiro FatFinanceiro[]
+
+  @@map("dim_unidade")
+}
+
+model FatVendas {
+  id          String @id @default(cuid())
+  tempoId     String
+  tempo       DimTempo @relation(fields: [tempoId], references: [id])
+  clienteId   String
+  cliente     DimCliente @relation(fields: [clienteId], references: [id])
+  produtoId   String
+  produto     DimProduto @relation(fields: [produtoId], references: [id])
+  unidadeId   String
+  unidade     DimUnidade @relation(fields: [unidadeId], references: [id])
+  pedidoNumero String
+  quantidade  Float
+  valorLiquido Float // receita
+  custo       Float // CMV
+  margem      Float // valorLiquido - custo
+
+  @@index([tempoId])
+  @@index([clienteId, tempoId])
+  @@index([produtoId, tempoId])
+  @@index([unidadeId, tempoId])
+  @@map("fat_vendas")
+}
+
+model FatFinanceiro {
+  id        String @id @default(cuid())
+  tempoId   String
+  tempo     DimTempo @relation(fields: [tempoId], references: [id])
+  clienteId String?
+  cliente   DimCliente? @relation(fields: [clienteId], references: [id])
+  unidadeId String
+  unidade   DimUnidade @relation(fields: [unidadeId], references: [id])
+  tipo      String // receber|pagar
+  titulo    String
+  emissao   DateTime
+  vencimento DateTime
+  valor     Float
+  valorPago Float
+  status    String // aberto|pago|atrasado
+  diasAtraso Int   @default(0)
+  pedidoNumero String?
+
+  @@index([tempoId, tipo])
+  @@index([status, tipo])
+  @@index([clienteId, tipo])
+  @@map("fat_financeiro")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ORQUESTRAÇÃO · pipelines de ETL com watermark incremental
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Pipeline {
+  id          String @id @default(cuid())
+  nome        String @unique // vendas | financeiro | dimensoes
+  descricao   String
+  fonte       String // ex.: Protheus SC5/SC6 via REST
+  alvo        String // ex.: fat_vendas
+  estrategia  String // incremental (watermark) | full (dimensões)
+  watermark   DateTime? // último updatedAt processado
+  ativo       Boolean @default(true)
+  criadoEm    DateTime @default(now())
+  runs        PipelineRun[]
+
+  @@map("pipeline")
+}
+
+model PipelineRun {
+  id             String @id @default(cuid())
+  pipelineId     String
+  pipeline       Pipeline @relation(fields: [pipelineId], references: [id])
+  status         String // executando|sucesso|falha
+  inicio         DateTime
+  fim            DateTime?
+  duracaoMs      Int?
+  linhasExtraidas Int   @default(0)
+  linhasCarregadas Int  @default(0)
+  watermarkAntes DateTime?
+  watermarkDepois DateTime?
+  erro           String?
+  etapas         PipelineStep[]
+
+  @@index([pipelineId, inicio])
+  @@map("pipeline_run")
+}
+
+model PipelineStep {
+  id        String @id @default(cuid())
+  runId     String
+  run       PipelineRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  etapa     String // extract|transform|load
+  status    String // sucesso|falha
+  inicio    DateTime
+  fim       DateTime?
+  duracaoMs Int?
+  mensagem  String
+  contagem  Int @default(0)
+
+  @@index([runId])
+  @@map("pipeline_step")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GOVERNANÇA · LGPD (trilha de auditoria de direitos do titular)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model LgpdEvento {
+  id        String   @id @default(cuid())
+  acao      String // acesso | anonimizacao
+  titular   String // referência ao titular (documento mascarado)
+  detalhe   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("lgpd_evento")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// QUALIDADE · checagens de dados executadas após cada carga do ETL (data quality)
+//
+// Cada execução das regras (completude, unicidade, integridade referencial,
+// consistência de negócio, frescor e reconciliação OLTP↔DW) grava uma linha
+// por regra — trilha de auditoria que permite ver a evolução do score.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model QualityCheck {
+  id          String   @id @default(cuid())
+  runId       String? // PipelineRun que disparou a checagem (null = revalidação manual)
+  pipeline    String // dimensoes | vendas | financeiro
+  regra       String // ex.: completude_valor_vendas
+  categoria   String // completude | unicidade | integridade | consistencia | frescor | reconciliacao
+  severidade  String // erro | alerta
+  passed      Boolean
+  encontrados Int      @default(0) // violações encontradas
+  esperado    Int      @default(0) // universo verificado
+  detalhe     String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([pipeline, createdAt])
+  @@map("quality_check")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// IA PLUGÁVEL · configuração do provedor de LLM do copiloto de dados
+//
+// Resolução em cascata:
+//   1) linha única nesta tabela (configurada pela UI)
+//   2) variáveis de ambiente LLM_PROVIDER/LLM_API_KEY/LLM_BASE_URL/LLM_MODEL
+//   3) fallback: IA incluída do ambiente (Z.ai)
+// A apiKey vive apenas no servidor (nunca é retornada ao cliente — só máscara)
+// e só sai para o provedor escolhido pelo usuário.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model AiSetting {
+  id        String   @id @default(cuid())
+  singleton Boolean  @unique @default(true)
+  preset    String // identificador visual escolhido (ex.: openai, deepseek, anthropic, sandbox)
+  kind      String // openai_compatible | anthropic | gemini | zai
+  apiKey    String? // secreta; exposta ao cliente apenas como máscara
+  baseUrl   String?
+  model     String?
+  updatedAt DateTime @updatedAt
+
+  @@map("ai_setting")
+}

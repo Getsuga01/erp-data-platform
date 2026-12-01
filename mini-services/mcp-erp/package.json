@@ -1,0 +1,13 @@
+{
+  "name": "mcp-erp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MCP server do ERP Data Platform — expõe o warehouse, pipelines e KPIs para agentes de IA (Claude Code, Cursor)",
+  "scripts": {
+    "dev": "bun --hot src/index.ts",
+    "start": "bun src/index.ts"
+  },
+  "devDependencies": {
+    "bun-types": "^1.4.5"
+  }
+}

@@ -1,0 +1,158 @@
+/*═══════════════════════════════════════════════════════════════════════════════
+  integracao_dw.tlpp — Serviço de integração em TL++ (linguagem moderna TOTVS).
+
+  O TL++ traz POO de verdade: classes com propriedades tipadas, construtores,
+  herança e namespaces. Este serviço concentra a regra de publicação de
+  eventos para o Data Platform com as boas práticas da linguagem:
+  encapsulamento, injeção de dependência (transporte HTTP) e logger.
+
+  Compilar com o TDS (recurso TL++ habilitado no appserver 20+).
+═══════════════════════════════════════════════════════════════════════════════*/
+#pragma fwinclude "totvs.ch"
+
+// ── Contrato de transporte (injetável — facilita teste unitário) ───────────────
+interface ITransporte
+  method post(cUrl as character, cBody as character) as logical
+end interface
+
+class THttpFWRest from ITransporte
+  method new() constructor
+  method post(cUrl as character, cBody as character) as logical
+end class
+
+method new() class THttpFWRest
+return self
+
+method post(cUrl, cBody) class THttpFWRest
+  local oRest as object
+  local aHead as array
+  local nPos  as numeric
+  local cBase as character
+  local cPath as character
+
+  // separa base URL e path ("http://host:porta" + "/api/...")
+  nPos  := Rat("/", SubStr(cUrl, 9))
+  cBase := Left(cUrl, nPos)
+  cPath := SubStr(cUrl, nPos)
+
+  oRest := FWRest():New(cBase)
+  aHead := {"Content-Type: application/json"}
+
+  oRest:SetPath(cPath)
+  oRest:SetPostParams(cBody)
+return oRest:Post(aHead)
+
+// ── Logger mínimo ──────────────────────────────────────────────────────────────
+class TLogger
+  data lConsole as logical
+  method new(lConsole as logical) constructor
+  method info(cMsg as character)
+  method erro(cMsg as character)
+end class
+
+method new(lConsole) class TLogger
+  default lConsole := .T.
+  ::lConsole := lConsole
+return self
+
+method info(cMsg) class TLogger
+  if ::lConsole
+    ConOut("[DW][INFO] " + cMsg)
+  endif
+return nil
+
+method erro(cMsg) class TLogger
+  ConOut("[DW][ERRO] " + cMsg)
+return nil
+
+// ── Serviço principal: publica eventos de negócio no Data Platform ─────────────
+class TIntegracaoDW
+  data oTransporte as object
+  data oLogger     as object
+  data cBaseUrl    as character
+  data nTentativas as numeric
+
+  method new(oTransporte as object, cBaseUrl as character) constructor
+  method publicar(cEvento as character, oDados as object) as logical
+  method retentar(cEvento as character, cBody as character) as logical
+end class
+
+method new(oTransporte, cBaseUrl) class TIntegracaoDW
+  default oTransporte := THttpFWRest():New()
+  default cBaseUrl    := "http://etl.empresa.internal"
+  ::oTransporte := oTransporte
+  ::oLogger     := TLogger():New(.T.)
+  ::cBaseUrl    := cBaseUrl
+  ::nTentativas := 3
+return self
+
+method publicar(cEvento, oDados) class TIntegracaoDW
+  local oEnvelope as object
+  local cBody     as character
+  local nTent     as numeric
+  local lOk       as logical
+
+  // envelope padrão de evento (CloudEvents-like, simplificado)
+  oEnvelope := JsonObject():New()
+  oEnvelope['specversion'] := "1.0"
+  oEnvelope['type']        := "br.com.erp." + cEvento
+  oEnvelope['source']      := "/protheus"
+  oEnvelope['time']        := SubStr(DToS(Date()),1,4) + "-" + SubStr(DToS(Date()),5,2) + "-" + SubStr(DToS(Date()),7,2) + "T" + Time()
+  oEnvelope['data']        := oDados
+  cBody := oEnvelope:ToJson()
+
+  // tentativas com backoff linear simples
+  for nTent := 1 to ::nTentativas
+    lOk := ::oTransporte:post(::cBaseUrl + "/api/erp/v1/eventos", cBody)
+    if lOk
+      ::oLogger:info("evento publicado: " + cEvento)
+      return .T.
+    endif
+    Sleep(200 * nTent)          // backoff: 200ms, 400ms, 600ms
+  next nTent
+
+  ::oLogger:erro("falha ao publicar " + cEvento + " após " + Str(::nTentativas) + " tentativas")
+return ::retentar(cEvento, cBody)
+
+// Fallback: grava na fila de reprocesso (padrão outbox — entrega garantida)
+method retentar(cEvento, cBody) class TIntegracaoDW
+  local oDao as object
+  oDao := TDWFilaDAO():New()
+  oDao:enfileira(cEvento, cBody)
+  ::oLogger:info("evento enfileirado para reprocesso: " + cEvento)
+return .F.
+
+// ── DAO da fila de reprocesso (tabela ZZ1) ─────────────────────────────────────
+class TDWFilaDAO
+  method new() constructor
+  method enfileira(cEvento as character, cBody as character)
+end class
+
+method new() class TDWFilaDAO
+return self
+
+method enfileira(cEvento, cBody) class TDWFilaDAO
+  dbSelectArea("ZZ1")
+  RecLock("ZZ1", .T.)
+    ZZ1->ZZ1_FILIAL := xFilial("ZZ1")
+    ZZ1->ZZ1_TIPO   := cEvento
+    ZZ1->ZZ1_BODY   := cBody
+    ZZ1->ZZ1_STATUS := "P"
+    ZZ1->ZZ1_DATA   := Date()
+    ZZ1->ZZ1_HORA   := Time()
+  ZZ1->(MsUnLock())
+return nil
+
+/*──────────────────────────────────────────────────────────────────────────────
+  Uso (ex.: no ponto de entrada da baixa de títulos):
+
+    local oSvc as object
+    local oEvt as object
+
+    oSvc := TIntegracaoDW():New()          // transporte padrão injetado
+    oEvt := JsonObject():New()
+    oEvt['numero']    := SE1->E1_NUM + "/" + SE1->E1_PARCELA
+    oEvt['valorPago'] := SE1->E1_VALOR - SE1->E1_SALDO
+
+    oSvc:publicar("titulo.baixado", oEvt)
+──────────────────────────────────────────────────────────────────────────────*/
